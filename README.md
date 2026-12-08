@@ -22,15 +22,23 @@ g++ -std=c++17 -O2 -Wall -Wextra -Wpedantic slae_main.cpp slae.cpp -o slae.exe
 .\slae.exe
 ```
 
-Для сборки через CMake требуется версия 3.16 или новее.
+Для сборки через CMake 3.16 или новее с Visual Studio используйте отдельную конфигурацию `Release`.
 
 ```powershell
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B build -G "Visual Studio 17 2022"
 cmake --build build --config Release
-.\build\slae.exe
+.\build\Release\slae.exe
 ```
 
-При сборке через генератор Visual Studio исполняемый файл находится в `build\Release\slae.exe`. Для программы достаточно стандартной библиотеки C++17. Основные файлы — `slae.h`, `slae.cpp` и `slae_main.cpp`.
+Для CMake с MinGW-w64 задайте тип сборки при конфигурации. Другой каталог сборки позволяет использовать оба генератора в одной рабочей копии.
+
+```powershell
+cmake -S . -B build/mingw -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+cmake --build build/mingw
+.\build\mingw\slae.exe
+```
+
+Для программы достаточно стандартной библиотеки C++17. Основные файлы — `slae.h`, `slae.cpp` и `slae_main.cpp`.
 
 ## Ввод данных
 
