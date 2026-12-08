@@ -14,7 +14,16 @@ int gauss(double *a, double *b, double *x, int n);
 int gauss_col(double *a, double *b, double *x, int n);
 int gauss_row(double *a, double *b, double *x, int *perm, int n);
 int gauss_full(double *a, double *b, double *x, int *perm, int n);
-int householder(double *a, double *b, double *x, double *tmp, int n);
+
+enum chebyshev_status {
+    CHEBYSHEV_CONVERGED = 0,
+    CHEBYSHEV_INAPPLICABLE = -1,
+    CHEBYSHEV_NO_CONVERGENCE = -2,
+    CHEBYSHEV_NUMERIC_ERROR = -3
+};
+
+int chebyshev(const double *a, const double *b, double *x, double *tmp,
+              int n, int *iterations);
 
 void calc_residual(const double *a, const double *x,
                    const double *b, double *r, int n);
