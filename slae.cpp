@@ -5,12 +5,35 @@
 #include <math.h>
 #include <stdlib.h>
 
-enum pivot_mode { no_pivot, column_pivot, row_pivot, full_pivot };
+static void swap_rows(double *a, double *b, int n, int k, int row)
+{
+    for (int j = k; j < n; ++j) {
+        double temp = a[k * n + j];
+        a[k * n + j] = a[row * n + j];
+        a[row * n + j] = temp;
+    }
+    double temp = b[k];
+    b[k] = b[row];
+    b[row] = temp;
+}
 
-static int solve_gauss(double *a, double *b, double *x, int *perm, int n,
+static void swap_columns(double *a, int *perm, int n, int k, int col)
+{
+    for (int i = 0; i < n; ++i) {
+        double temp = a[i * n + k];
+        a[i * n + k] = a[i * n + col];
+        a[i * n + col] = temp;
+    }
+    int temp = perm[k];
+    perm[k] = perm[col];
+    perm[col] = temp;
+}
+
+int solve_gauss(double *a, double *b, double *x, int *perm, int n,
                        pivot_mode mode)
 {
-    if (n < 1 || n > MAX_N) {
+    if (n < 1 || n > MAX_N ||
+        ((mode == row_pivot || mode == full_pivot) && perm == nullptr)) {
         return -1;
     }
 
@@ -76,24 +99,10 @@ static int solve_gauss(double *a, double *b, double *x, int *perm, int n,
         }
 
         if (row != k) {
-            for (int j = k; j < n; ++j) {
-                double temp = a[k * n + j];
-                a[k * n + j] = a[row * n + j];
-                a[row * n + j] = temp;
-            }
-            double temp = b[k];
-            b[k] = b[row];
-            b[row] = temp;
+            swap_rows(a, b, n, k, row);
         }
         if (col != k) {
-            for (int i = 0; i < n; ++i) {
-                double temp = a[i * n + k];
-                a[i * n + k] = a[i * n + col];
-                a[i * n + col] = temp;
-            }
-            int temp = perm[k];
-            perm[k] = perm[col];
-            perm[col] = temp;
+            swap_columns(a, perm, n, k, col);
         }
 
         double pivot = a[k * n + k];
@@ -138,25 +147,6 @@ static int solve_gauss(double *a, double *b, double *x, int *perm, int n,
     return 0;
 }
 
-int gauss(double *a, double *b, double *x, int n)
-{
-    return solve_gauss(a, b, x, nullptr, n, no_pivot);
-}
-
-int gauss_col(double *a, double *b, double *x, int n)
-{
-    return solve_gauss(a, b, x, nullptr, n, column_pivot);
-}
-
-int gauss_row(double *a, double *b, double *x, int *perm, int n)
-{
-    return solve_gauss(a, b, x, perm, n, row_pivot);
-}
-
-int gauss_full(double *a, double *b, double *x, int *perm, int n)
-{
-    return solve_gauss(a, b, x, perm, n, full_pivot);
-}
 
 int read_int(FILE *file, int *value)
 {

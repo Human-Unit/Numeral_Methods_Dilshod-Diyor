@@ -119,10 +119,10 @@ int main()
         int iterations = 0;
         clock_t start = clock();
         switch (method) {
-        case 1: status = gauss(a, b, x, n); break;
-        case 2: status = gauss_col(a, b, x, n); break;
-        case 3: status = gauss_row(a, b, x, perm, n); break;
-        case 4: status = gauss_full(a, b, x, perm, n); break;
+        case 1: status = solve_gauss(a, b, x, nullptr, n, no_pivot); break;
+        case 2: status = solve_gauss(a, b, x, nullptr, n, column_pivot); break;
+        case 3: status = solve_gauss(a, b, x, perm, n, row_pivot); break;
+        case 4: status = solve_gauss(a, b, x, perm, n, full_pivot); break;
         case 5: status = chebyshev(a_saved, b_saved, x, tmp, n, &iterations); break;
         }
         printf("Time: %.6f s\n", (double)(clock() - start) / CLOCKS_PER_SEC);

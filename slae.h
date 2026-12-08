@@ -14,10 +14,10 @@ void fill_up_func(double *a, double *b, int n);
 void print_matrix(const double *a, const double *b, int n, int m);
 void print_vector(const double *v, int n, int m);
 
-int gauss(double *a, double *b, double *x, int n);
-int gauss_col(double *a, double *b, double *x, int n);
-int gauss_row(double *a, double *b, double *x, int *perm, int n);
-int gauss_full(double *a, double *b, double *x, int *perm, int n);
+enum pivot_mode { no_pivot, column_pivot, row_pivot, full_pivot };
+
+int solve_gauss(double *a, double *b, double *x, int *perm, int n,
+                pivot_mode mode);
 
 enum chebyshev_status {
     CHEBYSHEV_CONVERGED = 0,
