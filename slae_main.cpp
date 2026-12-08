@@ -1,38 +1,11 @@
 #include "slae.h"
 
-#include <errno.h>
-#include <limits.h>
-#include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
-static int read_int(FILE *stream, int *value)
+int main()
 {
-    char token[32];
-    if (fscanf(stream, "%31s", token) != 1) {
-        return -1;
-    }
-    char *end;
-    errno = 0;
-    long number = strtol(token, &end, 10);
-    if (end == token || *end != '\0' || end == token + sizeof(token) - 1 ||
-        errno == ERANGE || number < INT_MIN || number > INT_MAX) {
-        return -1;
-    }
-    *value = (int)number;
-    return 0;
-}
-
-int main(int argc, char **argv)
-{
-    if (argc > 2) {
-        fprintf(stderr, "Usage: slae [input_file]\n");
-        return 1;
-    }
-    const char *filename = argc == 2 ? argv[1] : "data.txt";
-
     int input;
     printf("Input: 0 keyboard, 1 file, 2 random, 3 Hilbert\n");
     if (read_int(stdin, &input) != 0 || input < 0 || input > 3) {
@@ -42,43 +15,32 @@ int main(int argc, char **argv)
 
     int n;
     if (input == 1) {
-        FILE *file = fopen(filename, "r");
+        FILE *file = fopen("data.txt", "r");
         if (file == NULL) {
-            fprintf(stderr, "Cannot open %s.\n", filename);
+            fprintf(stderr, "Cannot open data.txt.\n");
             return 1;
         }
         int read_status = read_int(file, &n);
         fclose(file);
         if (read_status != 0) {
-            fprintf(stderr, "Invalid dimension in %s.\n", filename);
+            fprintf(stderr, "Invalid dimension in data.txt.\n");
             return 1;
         }
     } else {
-        printf("Dimension n:\n");
+        printf("Dimension n (1-%d):\n", MAX_N);
         if (read_int(stdin, &n) != 0) {
             fprintf(stderr, "Invalid dimension.\n");
             return 1;
         }
     }
-    if (n <= 0 || n > INT_MAX / n) {
-        fprintf(stderr, "Dimension is outside the supported range.\n");
+    if (n < 1 || n > MAX_N) {
+        fprintf(stderr, "Dimension is outside the supported range 1-%d.\n", MAX_N);
         return 1;
     }
 
-    size_t dimension = (size_t)n;
-    size_t limit = SIZE_MAX / sizeof(double);
-    if (dimension > limit / 4 || dimension > SIZE_MAX / sizeof(int)) {
-        fprintf(stderr, "System is too large for this platform.\n");
-        return 1;
-    }
-    size_t vectors = 4 * dimension;
-    if (dimension > ((limit - vectors) / 2) / dimension) {
-        fprintf(stderr, "System is too large for this platform.\n");
-        return 1;
-    }
-    size_t nn = dimension * dimension;
-    double *a = (double *)malloc((2 * nn + vectors) * sizeof(double));
-    int *perm = (int *)malloc(dimension * sizeof(int));
+    int nn = n * n;
+    double *a = (double *)malloc((2 * nn + 4 * n) * sizeof(double));
+    int *perm = (int *)malloc(n * sizeof(int));
     if (a == NULL || perm == NULL) {
         fprintf(stderr, "Cannot allocate memory for the system.\n");
         free(perm);
@@ -89,18 +51,16 @@ int main(int argc, char **argv)
     double *a_saved = b + n;
     double *b_saved = a_saved + nn;
     double *x = b_saved + n;
-#if defined(SLAE_WITH_METRICS) || defined(SLAE_WITH_CHEBYSHEV)
     double *tmp = x + n;
-#endif
 
     int status = 0;
     switch (input) {
     case 0:
-        printf("Enter %d coefficients of A, then %d entries of b:\n", (int)nn, n);
+        printf("Enter %d coefficients of A, then %d entries of b:\n", nn, n);
         status = fill_up_keyboard(a, b, n);
         break;
     case 1:
-        status = fill_up_file(a, b, n, filename);
+        status = fill_up_file(a, b, n, "data.txt");
         break;
     case 2:
         srand((unsigned)time(NULL));
@@ -142,44 +102,33 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    size_t system_bytes = (nn + dimension) * sizeof(double);
+    size_t system_bytes = (nn + n) * sizeof(double);
     memcpy(a_saved, a, system_bytes);
-    int first = selected == 0 ? 1 : selected;
-    int last = selected == 0 ? 5 : selected;
+    int first = selected;
+    int last = selected;
+    if (selected == 0) {
+        first = 1;
+        last = 5;
+    }
     int result = 2;
     for (int method = first; method <= last; ++method) {
         printf("\n%s\n", methods[method - 1]);
-#ifndef SLAE_WITH_CHEBYSHEV
-        if (method == 5) {
-            printf("Status: unavailable. Chebyshev implementation is pending.\n");
-            continue;
-        }
-#endif
         if (method <= 4) {
             memcpy(a, a_saved, system_bytes);
         }
-#ifdef SLAE_WITH_CHEBYSHEV
         int iterations = 0;
-#endif
         clock_t start = clock();
         switch (method) {
         case 1: status = gauss(a, b, x, n); break;
         case 2: status = gauss_col(a, b, x, n); break;
         case 3: status = gauss_row(a, b, x, perm, n); break;
         case 4: status = gauss_full(a, b, x, perm, n); break;
-#ifdef SLAE_WITH_CHEBYSHEV
         case 5: status = chebyshev(a_saved, b_saved, x, tmp, n, &iterations); break;
-#endif
         }
-        clock_t finish = clock();
-        if (start != (clock_t)-1 && finish != (clock_t)-1) {
-            printf("Time: %.6f s\n", (double)(finish - start) / CLOCKS_PER_SEC);
-        }
-#ifdef SLAE_WITH_CHEBYSHEV
+        printf("Time: %.6f s\n", (double)(clock() - start) / CLOCKS_PER_SEC);
         if (method == 5) {
             printf("Iterations: %d\n", iterations);
         }
-#endif
         if (status != 0) {
             if (method <= 4) {
                 printf("Status: failed. Pivot too small or non-finite arithmetic.\n");
@@ -197,7 +146,6 @@ int main(int argc, char **argv)
         printf("Status: solved\n");
         printf("Solution x\n");
         print_vector(x, n, m);
-#ifdef SLAE_WITH_METRICS
         calc_residual(a_saved, x, b_saved, tmp, n);
         printf("Residual A*x - b\n");
         print_vector(tmp, n, m);
@@ -209,9 +157,6 @@ int main(int argc, char **argv)
             print_vector(tmp, n, m);
             printf("Error Linf: %.6e\n", norm_inf(tmp, n));
         }
-#else
-        printf("Residual and error: metrics implementation is pending.\n");
-#endif
     }
 
     free(perm);

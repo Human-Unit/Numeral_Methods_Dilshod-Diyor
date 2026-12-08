@@ -1,8 +1,12 @@
 #ifndef SLAE_H
 #define SLAE_H
 
-#define EPS 1.e-14
+#include <stdio.h>
 
+#define EPS 1.e-14
+#define MAX_N 1000
+
+int read_int(FILE *file, int *value);
 int fill_up_keyboard(double *a, double *b, int n);
 int fill_up_file(double *a, double *b, int n, const char *filename);
 void fill_up_random(double *a, double *b, int n);
